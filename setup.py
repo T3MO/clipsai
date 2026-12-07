@@ -3,10 +3,10 @@ from setuptools import find_packages, setup
 setup(
     name="clipsai",
     py_modules=["clipsai"],
-    version="0.2.1",
+    version="0.2.1+lite",
     description=(
-        "Clips AI is an open-source Python library that automatically converts long "
-        "videos into clips"
+        "clipsai-lite: speaker diarization and speaker-tracked resizing from Clips AI "
+        "(clip finding and transcription removed)"
     ),
     long_description=open("README.md").read(),
     long_description_content_type="text/markdown",
@@ -16,24 +16,19 @@ setup(
     license="MIT",
     packages=find_packages(exclude=["tests*"]),
     install_requires=[
+        # versions are pinned in requirements.lock; install that first
         "av",
         "facenet-pytorch",
-        "matplotlib",
         "mediapipe",
-        "nltk",
         "numpy",
-        "opencv-python",
-        "pandas",
+        "opencv-python-headless",
         "psutil",
         "pyannote.audio",
         "pyannote.core",
         "pynvml",
-        "pytest",
         "python-magic",
         "scenedetect",
         "scikit-learn",
-        "sentence-transformers",
-        "scipy",
         "torch",
     ],
     zip_safe=False,

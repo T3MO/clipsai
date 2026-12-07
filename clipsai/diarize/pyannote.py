@@ -54,10 +54,21 @@ class PyannoteDiarizer:
             device = get_compute_device()
         assert_compute_device_available(device)
 
-        self.pipeline = Pipeline.from_pretrained(
-            "pyannote/speaker-diarization-3.1",
-            use_auth_token=auth_token,
-        ).to(torch.device(device))
+        # pyannote.audio >= 4 takes `token`; 3.x takes `use_auth_token`
+        try:
+            pipeline = Pipeline.from_pretrained(
+                "pyannote/speaker-diarization-3.1", token=auth_token
+            )
+        except TypeError:
+            pipeline = Pipeline.from_pretrained(
+                "pyannote/speaker-diarization-3.1", use_auth_token=auth_token
+            )
+        if pipeline is None:
+            raise RuntimeError(
+                "Could not load pyannote/speaker-diarization-3.1. Check the HF token "
+                "and that the model terms were accepted on huggingface.co."
+            )
+        self.pipeline = pipeline.to(torch.device(device))
         logging.debug("Pyannote using device: {}".format(self.pipeline.device))
 
     def diarize(

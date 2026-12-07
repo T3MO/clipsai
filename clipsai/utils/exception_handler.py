@@ -6,10 +6,7 @@ import sys
 import traceback
 
 # current package imports
-from .exceptions import InvalidInputDataError
-
-# local package imports
-from clipsai.transcribe.exceptions import NoSpeechError
+from .exceptions import InvalidInputDataError, NoSpeechError
 
 
 class ExceptionHandler:
