@@ -23,6 +23,12 @@ import uuid
 from clipsai.media.audio_file import AudioFile
 from clipsai.utils.pytorch import get_compute_device, assert_compute_device_available
 
+# pyannote.audio >= 4 sends usage telemetry (model/pipeline name, audio duration,
+# speaker count) to otel.pyannote.ai by default. Off in this fork unless the user
+# explicitly sets PYANNOTE_METRICS_ENABLED=true. Must run before pyannote import.
+os.environ.setdefault("PYANNOTE_METRICS_ENABLED", "false")
+os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+
 # third party imports
 from pyannote.audio import Pipeline
 from pyannote.core.annotation import Annotation

@@ -21,11 +21,11 @@ from clipsai.media.editor import MediaEditor
 from clipsai.media.video_file import VideoFile
 from clipsai.utils import pytorch
 from clipsai.utils.conversions import bytes_to_gibibytes
+from .face_landmarks import FaceLandmarker
 
 # 3rd party imports
 import cv2
 from facenet_pytorch import MTCNN
-import mediapipe as mp
 import numpy as np
 from sklearn.cluster import KMeans
 import torch
@@ -72,8 +72,8 @@ class Resizer:
             post_process=face_detect_post_process,
             device=device,
         )
-        # media pipe automatically uses gpu if available
-        self._face_mesher = mp.solutions.face_mesh.FaceMesh()
+        # 468-point landmarks (MediaPipe face_landmark.tflite on LiteRT, CPU)
+        self._face_landmarker = FaceLandmarker()
         self._media_editor = MediaEditor()
 
     def resize(
@@ -887,10 +887,9 @@ class Resizer:
             # sum all roi's, average after loop
             roi += Rect(x1, y1, x2 - x1, y2 - y1)
             frame = frames[bounding_box_data["frame"]]
-            face = frame[y1:y2, x1:x2, :]
 
             # mouth movement
-            mar = self._calc_mouth_aspect_ratio(face)
+            mar = self._calc_mouth_aspect_ratio(frame, box)
             if mar is None:
                 continue
             if prev_mar is None:
@@ -901,30 +900,25 @@ class Resizer:
 
         return mouth_movement, roi / len(bounding_box_group)
 
-    def _calc_mouth_aspect_ratio(self, face: np.ndarray) -> float:
+    def _calc_mouth_aspect_ratio(self, frame: np.ndarray, box) -> float:
         """
-        Calculate the mouth aspect ratio using dlib shape predictor.
+        Calculate the mouth aspect ratio from 468-point face landmarks.
 
         Parameters
         ----------
-        face: np.ndarray
-            Pytorch array of a face
+        frame: np.ndarray
+            RGB frame containing the face
+        box: sequence
+            Face bounding box (x1, y1, x2, y2) in frame pixels
 
         Returns
         -------
         mar: float
             The mouth aspect ratio.
         """
-        results = self._face_mesher.process(face)
-        if results.multi_face_landmarks is None:
+        landmarks = self._face_landmarker.landmarks(frame, box)
+        if landmarks is None:
             return None
-
-        landmarks = []
-        for landmark in results.multi_face_landmarks[0].landmark:
-            landmarks.append([landmark.x, landmark.y])
-        landmarks = np.array(landmarks)
-        landmarks[:, 0] *= face.shape[1]
-        landmarks[:, 1] *= face.shape[0]
 
         # inner lip
         upper_lip = landmarks[[95, 88, 178, 87, 14, 317, 402, 318, 324], :]

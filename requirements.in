@@ -1,0 +1,30 @@
+# Top-level deps for clipsai-lite. Compile with:
+#   uv pip compile requirements.in --python-version 3.12 \
+#     --python-platform x86_64-manylinux_2_28 --generate-hashes \
+#     --no-emit-package torch --no-emit-package torchvision \
+#     --no-emit-package torchaudio --no-emit-package torchcodec \
+#     --no-emit-package opencv-python --no-emit-package triton \
+#     (and every nvidia-* package) -o requirements.lock
+# torch, torchvision, torchaudio, torchcodec: installed from the PyTorch CPU index
+# (see INSTALL-LITE.md). opencv-python: replaced by the headless build.
+# facenet-pytorch: pinned with hash in requirements-nodeps.txt (its torch<2.3 pin
+# is stale; installed with --no-deps).
+torch==2.15.0
+torchvision==0.29.2
+torchaudio==2.11.1
+torchcodec==1.0.0
+pyannote.audio==4.2.0
+ai-edge-litert
+av
+numpy
+opencv-python-headless
+pillow
+psutil
+pynvml
+python-magic
+requests
+scenedetect
+scikit-learn
+tqdm
+# 1.3.x requires Python <3.11 (pulled in by ai-edge-litert)
+backports-strenum<1.3

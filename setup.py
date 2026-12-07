@@ -19,7 +19,7 @@ setup(
         # versions are pinned in requirements.lock; install that first
         "av",
         "facenet-pytorch",
-        "mediapipe",
+        "ai-edge-litert",
         "numpy",
         "opencv-python-headless",
         "psutil",
@@ -45,6 +45,7 @@ setup(
         "Issues": "https://github.com/ClipsAI/clipsai/issues",
     },
     include_package_data=True,
+    package_data={"clipsai.resize": ["models/*.tflite", "models/*.md"]},
     extras_require={
         "dev": [
             "black",

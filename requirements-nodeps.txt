@@ -1,0 +1,3 @@
+# stale torch<2.3 pin in its metadata; install with --no-deps
+facenet-pytorch==2.6.0 \
+    --hash=sha256:ecb82b27beb226d106f2219efe8f829b01b87a8595badd01545679bdb9f19cca
