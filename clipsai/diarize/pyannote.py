@@ -34,13 +34,37 @@ from pyannote.audio import Pipeline
 from pyannote.core.annotation import Annotation
 import torch
 
+# Native pipeline for pyannote.audio 4.x (gated on Hugging Face, CC-BY-4.0).
+# pyannote/speaker-diarization-3.1 still loads on 4.x but is listed as legacy.
+DEFAULT_PIPELINE = "pyannote/speaker-diarization-community-1"
+
+
+def _to_annotation(output) -> Annotation:
+    """
+    pyannote.audio 4.x pipelines return DiarizeOutput; 3.x (and 4.x with
+    legacy=True) return an Annotation. Return the Annotation either way.
+    """
+    if isinstance(output, Annotation):
+        return output
+    annotation = getattr(output, "speaker_diarization", None)
+    if isinstance(annotation, Annotation):
+        return annotation
+    raise TypeError(
+        "Unexpected pyannote pipeline output type: {}".format(type(output).__name__)
+    )
+
 
 class PyannoteDiarizer:
     """
     A class for diarizing audio files using pyannote.
     """
 
-    def __init__(self, auth_token: str, device: str = None) -> None:
+    def __init__(
+        self,
+        auth_token: str,
+        device: str = None,
+        pipeline_id: str = DEFAULT_PIPELINE,
+    ) -> None:
         """
         Initialize PyannoteDiarizer
 
@@ -51,6 +75,9 @@ class PyannoteDiarizer:
         device: str
             PyTorch device to perform computations on. Ex: 'cpu', 'cuda'. Default is
             None (auto detects the correct device)
+        pipeline_id: str
+            Hugging Face pipeline to load. Default is
+            pyannote/speaker-diarization-community-1 (accept its terms first).
 
         Returns
         -------
@@ -62,17 +89,13 @@ class PyannoteDiarizer:
 
         # pyannote.audio >= 4 takes `token`; 3.x takes `use_auth_token`
         try:
-            pipeline = Pipeline.from_pretrained(
-                "pyannote/speaker-diarization-3.1", token=auth_token
-            )
+            pipeline = Pipeline.from_pretrained(pipeline_id, token=auth_token)
         except TypeError:
-            pipeline = Pipeline.from_pretrained(
-                "pyannote/speaker-diarization-3.1", use_auth_token=auth_token
-            )
+            pipeline = Pipeline.from_pretrained(pipeline_id, use_auth_token=auth_token)
         if pipeline is None:
             raise RuntimeError(
-                "Could not load pyannote/speaker-diarization-3.1. Check the HF token "
-                "and that the model terms were accepted on huggingface.co."
+                "Could not load {}. Check the HF token and that the model terms "
+                "were accepted on huggingface.co.".format(pipeline_id)
             )
         self.pipeline = pipeline.to(torch.device(device))
         logging.debug("Pyannote using device: {}".format(self.pipeline.device))
@@ -121,7 +144,9 @@ class PyannoteDiarizer:
                 overwrite=False,
             )
 
-        pyannote_segments: Annotation = self.pipeline({"audio": wav_file.path})
+        pyannote_segments: Annotation = _to_annotation(
+            self.pipeline({"audio": wav_file.path})
+        )
 
         adjusted_speaker_segments = self._adjust_segments(
             pyannote_segments=pyannote_segments,

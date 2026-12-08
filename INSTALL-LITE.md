@@ -14,7 +14,9 @@ hash-checked files with `--no-deps`, so pip never resolves anything on its own.
   LiteRT, SHA256-checked on load. Provenance: `clipsai/resize/models/README.md`.
 - pyannote telemetry (`otel.pyannote.ai`, on by default in pyannote 4) is off unless
   `PYANNOTE_METRICS_ENABLED=true` is set. Hugging Face Hub telemetry off too.
-- Diarizer accepts pyannote 4 `token=` and 3.x `use_auth_token=`.
+- Diarizer accepts pyannote 4 `token=` and 3.x `use_auth_token=`, defaults to
+  `pyannote/speaker-diarization-community-1`, and handles 4.x `DiarizeOutput` as
+  well as 3.x `Annotation` results.
 
 ## Files
 
@@ -39,7 +41,10 @@ Expected `pip check` output (intentional):
 ## Hugging Face
 
 1. Create a fine-grained token with read access to public gated repos only.
-2. Accept the terms on `pyannote/speaker-diarization-3.1` and
+2. Accept the terms on `pyannote/speaker-diarization-community-1` (the default
+   pipeline; segmentation, embedding and PLDA models are all inside that repo).
+   `pyannote/speaker-diarization-3.1` is listed as legacy (pyannote.audio 3.4.x);
+   it can still be passed as `pipeline_id`, but needs its own terms accepted plus
    `pyannote/segmentation-3.0`.
 3. Store it in `~/.config/clipping/hf.token` (mode 600). Never echo it.
 4. After the first successful run, set `HF_HUB_OFFLINE=1` so models are only read
