@@ -114,8 +114,11 @@ def detect_scenes(
     scene_changes: list[float]
         The seconds where scene changes occur.
     """
+    # scenedetect >= 0.7 reads a float min_scene_len as SECONDS and an int as
+    # frames. Upstream passed duration * fps as a float (e.g. 6.25 at 25 fps),
+    # which 0.7 treats as 6.25 s and silently drops every cut closer than that.
     detector = AdaptiveDetector(
-        min_scene_len=min_scene_duration * video_file.get_frame_rate()
+        min_scene_len=max(1, int(round(min_scene_duration * video_file.get_frame_rate())))
     )
     scene_list = detect(video_file.path, detector)
 

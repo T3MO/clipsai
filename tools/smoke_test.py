@@ -5,9 +5,11 @@ Usage:
     python tools/smoke_test.py VIDEO.mp4 TOKEN_FILE [OUT.mp4]
 
 TOKEN_FILE holds a Hugging Face read token (one line). The token is read from the
-file and never printed.
+file and never printed. If VIDEO.diar.json (from tools/dump_diarization.py)
+exists, its speaker segments are reused and diarization is skipped.
 """
 import json
+import os
 import sys
 import time
 
@@ -34,12 +36,18 @@ def main() -> None:
     duration = media.get_duration()
     print("video duration: %.1fs" % duration)
 
-    t = time.time()
-    segments = PyannoteDiarizer(auth_token=token, device="cpu").diarize(media, 1.5, 6)
-    t_diar = time.time() - t
+    cached = video_path.rsplit(".", 1)[0] + ".diar.json"
+    if os.path.exists(cached):
+        with open(cached) as f:
+            segments = json.load(f)["speaker_segments"]
+        print("diarize: reused", cached)
+    else:
+        t = time.time()
+        segments = PyannoteDiarizer(auth_token=token, device="cpu").diarize(media, 1.5, 6)
+        t_diar = time.time() - t
+        print("diarize: %.1fs (%.2fx realtime)" % (t_diar, t_diar / duration))
     speakers = sorted({s for seg in segments for s in seg["speakers"]})
-    print("diarize: %.1fs (%.2fx realtime), %d segments, speakers %s"
-          % (t_diar, t_diar / duration, len(segments), speakers))
+    print("speaker segments: %d, speakers %s" % (len(segments), speakers))
 
     t = time.time()
     scenes = detect_scenes(media, 0.25)
